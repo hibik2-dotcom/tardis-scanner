@@ -31,16 +31,16 @@
   <div id="bar">
     <input id="urlBox" type="text" placeholder="Paste YouTube link or 11-char Video ID...">
     <button onclick="pickVid()">Play</button>
-    <button onclick="setSharedVid('86YLFOog4GM')">Space View</button>
     <button onclick="setSharedVid('jfKfPfyJRdk')">Lofi Beats</button>
+    <button onclick="setSharedVid('xRPjKQtRXR8')">ISS Live</button>
   </div>
   <script>
-    let currentId = "86YLFOog4GM";
+    let currentId = "jfKfPfyJRdk";
 
     function applyVid(id) {
       if (!id) return;
       currentId = id;
-      document.getElementById('yt').src = 'https://youtube.com' + encodeURIComponent(id) + '?autoplay=1&fs=0&rel=0';
+      document.getElementById('yt').src = 'https://youtube.com' + encodeURIComponent(id) + '?autoplay=1&mute=0&fs=0&rel=0';
     }
 
     function setSharedVid(id) {
@@ -63,6 +63,11 @@
     document.getElementById('urlBox').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') pickVid();
     });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('v')) {
+      applyVid(params.get('v'));
+    }
 
     window.addEventListener("bs-loaded", () => {
       const scene = BS.BanterScene.GetInstance();
