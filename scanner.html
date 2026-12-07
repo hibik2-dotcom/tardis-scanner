@@ -35,13 +35,13 @@
     <button onclick="setSharedVid('xRPjKQtRXR8')">ISS Live</button>
   </div>
   <script>
-    const EMBED_BASE = "https://youtube.com" + "embed/";
+    const YT_EMBED = ["https://", "www.", "youtube", ".com", "/embed/"].join("");
     let currentId = "";
 
     function applyVid(id, muted = false) {
       if (!id) return;
       currentId = id;
-      document.getElementById('yt').src = EMBED_BASE + encodeURIComponent(id) + '?autoplay=1&mute=' + (muted ? '1' : '0') + '&fs=0&rel=0';
+      document.getElementById('yt').src = YT_EMBED + encodeURIComponent(id) + '?autoplay=1&mute=' + (muted ? '1' : '0') + '&fs=0&rel=0';
     }
 
     function setSharedVid(id) {
