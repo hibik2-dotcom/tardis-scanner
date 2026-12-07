@@ -64,11 +64,6 @@
       if (e.key === 'Enter') pickVid();
     });
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('v')) {
-      applyVid(params.get('v'));
-    }
-
     window.addEventListener("bs-loaded", () => {
       const scene = BS.BanterScene.GetInstance();
       scene.On("unity-loaded", () => {
