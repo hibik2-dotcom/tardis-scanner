@@ -27,7 +27,7 @@
 </style>
 </head>
 <body>
-  <iframe id="yt" src="https://youtube.com" allow="autoplay; encrypted-media"></iframe>
+  <iframe id="yt" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
   <div id="bar">
     <input id="urlBox" type="text" placeholder="Paste YouTube link or 11-char Video ID...">
     <button onclick="pickVid()">Play</button>
@@ -35,16 +35,17 @@
     <button onclick="setSharedVid('xRPjKQtRXR8')">ISS Live</button>
   </div>
   <script>
-    let currentId = "jfKfPfyJRdk";
+    const EMBED_BASE = "https://youtube.com" + "embed/";
+    let currentId = "";
 
-    function applyVid(id) {
+    function applyVid(id, muted = false) {
       if (!id) return;
       currentId = id;
-      document.getElementById('yt').src = 'https://youtube.com' + encodeURIComponent(id) + '?autoplay=1&mute=0&fs=0&rel=0';
+      document.getElementById('yt').src = EMBED_BASE + encodeURIComponent(id) + '?autoplay=1&mute=' + (muted ? '1' : '0') + '&fs=0&rel=0';
     }
 
     function setSharedVid(id) {
-      applyVid(id);
+      applyVid(id, false);
       if (window.BS) {
         const scene = BS.BanterScene.GetInstance();
         if (scene && typeof scene.SetPublicSpaceProps === "function") {
@@ -65,21 +66,19 @@
     });
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('vid')) {
-      applyVid(params.get('vid'));
-    }
+    applyVid(params.get('vid') || 'jfKfPfyJRdk', true);
 
     window.addEventListener("bs-loaded", () => {
       const scene = BS.BanterScene.GetInstance();
       scene.On("unity-loaded", () => {
         const savedId = scene.spaceState?.public?.scannerVideoId;
-        if (savedId && savedId !== currentId) applyVid(savedId);
+        if (savedId && savedId !== currentId) applyVid(savedId, true);
       });
       scene.On("space-state-changed", (e) => {
         if (!e.detail?.changes) return;
         e.detail.changes.forEach(change => {
           if (change.property === "scannerVideoId" && change.newValue && change.newValue !== currentId) {
-            applyVid(change.newValue);
+            applyVid(change.newValue, false);
           }
         });
       });
