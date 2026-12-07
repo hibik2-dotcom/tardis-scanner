@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>TARDIS Scanner</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #000; overflow: hidden;
+    display: flex; flex-direction: column; font-family: sans-serif;
+  }
+  iframe { flex: 1; width: 100%; border: none; background: #000; }
+  #bar {
+    height: 46px; background: #141c19; border-top: 2px solid #3b6e58;
+    display: flex; align-items: center; gap: 6px; padding: 0 8px;
+  }
+  input {
+    flex: 1; height: 30px; background: #1f2b26; color: #fff;
+    border: 1px solid #4d7363; border-radius: 4px; padding: 0 8px; font-size: 14px;
+  }
+  button {
+    height: 30px; background: #3b6e58; color: #fff; border: none;
+    border-radius: 4px; padding: 0 10px; cursor: pointer; font-weight: bold; font-size: 13px;
+  }
+  button:hover { background: #529478; }
+</style>
+</head>
+<body>
+  <iframe id="yt" src="https://youtube.com" allow="autoplay; encrypted-media"></iframe>
+  <div id="bar">
+    <input id="urlBox" type="text" placeholder="Paste YouTube link or 11-char Video ID...">
+    <button onclick="pickVid()">Play</button>
+    <button onclick="setSharedVid('86YLFOog4GM')">Space View</button>
+    <button onclick="setSharedVid('jfKfPfyJRdk')">Lofi Beats</button>
+  </div>
+  <script>
+    let currentId = "86YLFOog4GM";
+
+    function applyVid(id) {
+      if (!id) return;
+      currentId = id;
+      document.getElementById('yt').src = 'https://youtube.com' + encodeURIComponent(id) + '?autoplay=1&fs=0&rel=0';
+    }
+
+    function setSharedVid(id) {
+      applyVid(id);
+      if (window.BS) {
+        const scene = BS.BanterScene.GetInstance();
+        if (scene && typeof scene.SetPublicSpaceProps === "function") {
+          scene.SetPublicSpaceProps({ scannerVideoId: id });
+        }
+      }
+    }
+
+    function pickVid() {
+      const val = document.getElementById('urlBox').value.trim();
+      const match = val.match(/(?:v=|\/embed\/|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      const id = match ? match[1] : val;
+      if (id) setSharedVid(id);
+    }
+
+    document.getElementById('urlBox').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') pickVid();
+    });
+
+    window.addEventListener("bs-loaded", () => {
+      const scene = BS.BanterScene.GetInstance();
+      scene.On("unity-loaded", () => {
+        const savedId = scene.spaceState?.public?.scannerVideoId;
+        if (savedId && savedId !== currentId) applyVid(savedId);
+      });
+      scene.On("space-state-changed", (e) => {
+        if (!e.detail?.changes) return;
+        e.detail.changes.forEach(change => {
+          if (change.property === "scannerVideoId" && change.newValue && change.newValue !== currentId) {
+            applyVid(change.newValue);
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
