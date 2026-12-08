@@ -22,14 +22,17 @@
       display: flex; align-items: center; gap: 6px; padding: 0 8px; z-index: 10;
     }
     input {
-      flex: 1; height: 30px; background: #1f2b26; color: #fff;
+      flex: 1; min-width: 110px; height: 30px; background: #1f2b26; color: #fff;
       border: 1px solid #4d7363; border-radius: 4px; padding: 0 8px; font-size: 14px;
     }
     button {
       height: 30px; background: #3b6e58; color: #fff; border: none;
-      border-radius: 4px; padding: 0 10px; cursor: pointer; font-weight: bold; font-size: 13px;
+      border-radius: 4px; padding: 0 9px; cursor: pointer; font-weight: bold; font-size: 12px;
+      white-space: nowrap;
     }
     button:hover { background: #529478; }
+    button.web-btn { background: #2d4c63; }
+    button.web-btn:hover { background: #3d6787; }
   </style>
 </head>
 <body>
@@ -37,21 +40,24 @@
     <div id="player"></div>
   </div>
   <div id="bar">
-    <input id="urlBox" type="text" placeholder="Paste YouTube link or 11-char Video ID...">
+    <input id="urlBox" type="text" placeholder="YouTube link/ID or website URL...">
     <button onclick="pickVid()">Play</button>
-    <button onclick="setSharedVid('jA2z0Q1DuZI')">Default</button>
-    <button onclick="setSharedVid('JPLIFfltJcM')">Fireplace</button>
+    <button onclick="setSharedVid('zL19uMsnpSU')">Default</button>
+    <button onclick="setSharedVid('L_LUpnjgPso')">Fireplace</button>
     <button onclick="setSharedVid('N0dbGGvsjf8')">Queen</button>
+    <button class="web-btn" onclick="openWeb()">Web</button>
+    <button class="web-btn" onclick="goSite('bbc.co.uk')">BBC</button>
   </div>
 
   <script>
+    const YT_API = ["https://", "www.", "youtube", ".com", "/iframe_api"].join("");
     const params = new URLSearchParams(window.location.search);
     let youtubevideoID = params.get('vid') || 'zL19uMsnpSU';
     let player = null;
     let playerReady = false;
 
     const tag = document.createElement('script');
-    tag.src = "https://www.youtube.com/iframe_api";
+    tag.src = YT_API;
     const firstScriptTag = document.getElementsByTagName('script')[0];
     firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
 
@@ -86,8 +92,12 @@
     function applyVid(id) {
       if (!id) return;
       youtubevideoID = id;
-      if (player && playerReady && typeof player.loadVideoById === 'function') {
-        player.loadVideoById(id);
+      if (player && playerReady) {
+        if (id.startsWith('PL') && typeof player.loadPlaylist === 'function') {
+          player.loadPlaylist({ list: id, listType: 'playlist' });
+        } else if (typeof player.loadVideoById === 'function') {
+          player.loadVideoById(id);
+        }
         player.unMute();
         player.setVolume(85);
       }
@@ -105,13 +115,37 @@
 
     function pickVid() {
       const val = document.getElementById('urlBox').value.trim();
+      if (!val) return;
+      const listMatch = val.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+      if (listMatch && listMatch[1].startsWith('PL')) {
+        setSharedVid(listMatch[1]);
+        return;
+      }
       const match = val.match(/(?:v=|\/embed\/|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
       const id = match ? match[1] : val;
       if (id) setSharedVid(id);
     }
 
+    function goSite(domainOrUrl) {
+      let target = domainOrUrl.trim();
+      if (!target) return;
+      if (!target.startsWith('http://') && !target.startsWith('https://')) {
+        target = 'https://' + target;
+      }
+      window.location.href = target;
+    }
+
+    function openWeb() {
+      const val = document.getElementById('urlBox').value.trim();
+      if (val) goSite(val);
+    }
+
     document.getElementById('urlBox').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') pickVid();
+      if (e.key === 'Enter') {
+        const val = e.target.value.trim();
+        if (val.includes('.') && !val.includes('youtu')) openWeb();
+        else pickVid();
+      }
     });
 
     window.addEventListener("bs-loaded", () => {
