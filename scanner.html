@@ -1,51 +1,100 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="utf-8">
-<title>TARDIS Scanner</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%;
-    background: #000; overflow: hidden;
-    display: flex; flex-direction: column; font-family: sans-serif;
-  }
-  iframe { flex: 1; width: 100%; border: none; background: #000; }
-  #bar {
-    height: 46px; background: #141c19; border-top: 2px solid #3b6e58;
-    display: flex; align-items: center; gap: 6px; padding: 0 8px;
-  }
-  input {
-    flex: 1; height: 30px; background: #1f2b26; color: #fff;
-    border: 1px solid #4d7363; border-radius: 4px; padding: 0 8px; font-size: 14px;
-  }
-  button {
-    height: 30px; background: #3b6e58; color: #fff; border: none;
-    border-radius: 4px; padding: 0 10px; cursor: pointer; font-weight: bold; font-size: 13px;
-  }
-  button:hover { background: #529478; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <title>TARDIS Scanner</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #000; overflow: hidden;
+      display: flex; flex-direction: column; font-family: sans-serif;
+    }
+    #player-wrap {
+      flex: 1; width: 100%; position: relative; overflow: hidden; background: #000;
+    }
+    #player, #player-wrap iframe {
+      position: absolute; inset: 0; width: 100% !important; height: 100% !important; border: none;
+    }
+    #bar {
+      height: 46px; background: #141c19; border-top: 2px solid #3b6e58;
+      display: flex; align-items: center; gap: 6px; padding: 0 8px; z-index: 10;
+    }
+    input {
+      flex: 1; height: 30px; background: #1f2b26; color: #fff;
+      border: 1px solid #4d7363; border-radius: 4px; padding: 0 8px; font-size: 14px;
+    }
+    button {
+      height: 30px; background: #3b6e58; color: #fff; border: none;
+      border-radius: 4px; padding: 0 10px; cursor: pointer; font-weight: bold; font-size: 13px;
+    }
+    button:hover { background: #529478; }
+  </style>
 </head>
 <body>
-  <iframe id="yt" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <div id="player-wrap">
+    <div id="player"></div>
+  </div>
   <div id="bar">
     <input id="urlBox" type="text" placeholder="Paste YouTube link or 11-char Video ID...">
     <button onclick="pickVid()">Play</button>
+    <button onclick="setSharedVid('zL19uMsnpSU')">Default</button>
     <button onclick="setSharedVid('jfKfPfyJRdk')">Lofi Beats</button>
     <button onclick="setSharedVid('xRPjKQtRXR8')">ISS Live</button>
   </div>
-  <script>
-    const YT_EMBED = ["https://", "www.", "youtube", ".com", "/embed/"].join("");
-    let currentId = "";
 
-    function applyVid(id, muted = false) {
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    let youtubevideoID = params.get('vid') || 'zL19uMsnpSU';
+    let player = null;
+    let playerReady = false;
+
+    const tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    const firstScriptTag = document.getElementsByTagName('script')[0];
+    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player', {
+        height: '100%',
+        width: '100%',
+        videoId: youtubevideoID,
+        playerVars: {
+          'playsinline': 1,
+          'autoplay': 1,
+          'rel': 0,
+          'fs': 0
+        },
+        events: {
+          'onReady': onPlayerReady
+        }
+      });
+    }
+
+    function onPlayerReady(event) {
+      playerReady = true;
+      event.target.playVideo();
+      event.target.unMute();
+      event.target.setVolume(85);
+      setTimeout(() => {
+        event.target.unMute();
+        event.target.setVolume(85);
+      }, 500);
+    }
+
+    function applyVid(id) {
       if (!id) return;
-      currentId = id;
-      document.getElementById('yt').src = YT_EMBED + encodeURIComponent(id) + '?autoplay=1&mute=' + (muted ? '1' : '0') + '&fs=0&rel=0';
+      youtubevideoID = id;
+      if (player && playerReady && typeof player.loadVideoById === 'function') {
+        player.loadVideoById(id);
+        player.unMute();
+        player.setVolume(85);
+      }
     }
 
     function setSharedVid(id) {
-      applyVid(id, false);
+      applyVid(id);
       if (window.BS) {
         const scene = BS.BanterScene.GetInstance();
         if (scene && typeof scene.SetPublicSpaceProps === "function") {
@@ -65,20 +114,17 @@
       if (e.key === 'Enter') pickVid();
     });
 
-    const params = new URLSearchParams(window.location.search);
-    applyVid(params.get('vid') || 'jfKfPfyJRdk', true);
-
     window.addEventListener("bs-loaded", () => {
       const scene = BS.BanterScene.GetInstance();
       scene.On("unity-loaded", () => {
         const savedId = scene.spaceState?.public?.scannerVideoId;
-        if (savedId && savedId !== currentId) applyVid(savedId, true);
+        if (savedId && savedId !== youtubevideoID) applyVid(savedId);
       });
       scene.On("space-state-changed", (e) => {
         if (!e.detail?.changes) return;
         e.detail.changes.forEach(change => {
-          if (change.property === "scannerVideoId" && change.newValue && change.newValue !== currentId) {
-            applyVid(change.newValue, false);
+          if (change.property === "scannerVideoId" && change.newValue && change.newValue !== youtubevideoID) {
+            applyVid(change.newValue);
           }
         });
       });
